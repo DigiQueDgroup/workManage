@@ -76,12 +76,32 @@ async function apiCreateClass(className) {
  */
 async function apiAddTask(className, payload) {
     const url = `${API_URL}/work/${encodeURIComponent(className)}`;
+
+    // 自分の端末の Push endpoint を取得（取得できなければ空文字）
+    let pushEndpoint = "";
+    try {
+        if ("serviceWorker" in navigator && "PushManager" in window) {
+            const reg = await navigator.serviceWorker.getRegistration();
+            if (reg) {
+                const sub = await reg.pushManager.getSubscription();
+                if (sub) pushEndpoint = sub.endpoint;
+            }
+        }
+    } catch (e) {
+        console.warn("Push endpoint取得スキップ:", e);
+    }
+
+    const headers = {
+        "Content-Type": "application/json"
+    };
+    if (pushEndpoint) {
+        headers["X-Push-Endpoint"] = pushEndpoint;
+    }
+
     const res = await fetchWithRetry(url, {
         method: "POST",
         mode: "cors",
-        headers: {
-            "Content-Type": "application/json"
-        },
+        headers: headers,
         body: JSON.stringify(payload)
     });
     return await res.json();
@@ -100,5 +120,69 @@ async function apiDeleteTask(className, id) {
         mode: "cors"
     });
     // 204 No Content のため、json() は呼ばず成功(true)を返す
+    return res.ok;
+}
+
+// ==========================================
+// 5. Web Push 通知用 API（Javalinと連携）
+// ==========================================
+
+/**
+ * VAPID公開鍵を取得する (GET /push/vapid-public-key)
+ * 戻り値: { publicKey: "..." }
+ */
+async function apiGetVapidPublicKey() {
+    const res = await fetchWithRetry(`${API_URL}/push/vapid-public-key`, {
+        method: "GET",
+        mode: "cors"
+    }, 1);
+    return await res.json();
+}
+
+/**
+ * プッシュ通知の購読情報を登録・更新する (POST /push/subscribe)
+ * @param {object} payload - { endpoint, p256dh, auth, lastClassId }
+ */
+async function apiSubscribePush(payload) {
+    const res = await fetchWithRetry(`${API_URL}/push/subscribe`, {
+        method: "POST",
+        mode: "cors",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(payload)
+    });
+    return await res.json().catch(() => ({ status: "SUCCESS" }));
+}
+
+/**
+ * 最後に開いたクラスIDを更新する (POST /push/last-class)
+ * @param {object} payload - { endpoint, lastClassId }
+ */
+async function apiUpdateLastClass(payload) {
+    const res = await fetchWithRetry(`${API_URL}/push/last-class`, {
+        method: "POST",
+        mode: "cors",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(payload)
+    }, 2);
+    return await res.json().catch(() => ({ status: "SUCCESS" }));
+}
+
+/**
+ * プッシュ通知の購読を解除する (POST /push/unsubscribe)
+ * @param {string} endpoint
+ */
+async function apiUnsubscribePush(endpoint) {
+    const res = await fetchWithRetry(`${API_URL}/push/unsubscribe`, {
+        method: "POST",
+        mode: "cors",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ endpoint })
+    }, 2);
     return res.ok;
 }
