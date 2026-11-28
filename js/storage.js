@@ -4,6 +4,7 @@ const KEY_CLASS = 'currentClass';
 const KEY_TASKS_PREFIX = 'cachedTasks_';
 const USER_NAME = 'userName';
 const KEY_DONE_PREFIX = 'doneTasks_';
+const KEY_PUSH_SYNC_INFO = 'pushSyncInfo';
 
 export function normalizeTask(task) {
     if (!task) return null;
@@ -56,4 +57,32 @@ export function getDoneTasks(className) {
 
 export function saveDoneTasks(className, doneList) {
     localStorage.setItem(KEY_DONE_PREFIX + className, JSON.stringify(doneList));
+}
+
+// ==========================================
+// Push通知の同期履歴管理
+// ==========================================
+export function getPushSyncInfo() {
+    try {
+        const raw = localStorage.getItem(KEY_PUSH_SYNC_INFO);
+        return raw ? JSON.parse(raw) : null; // { className, endpoint, syncedAt }
+    } catch {
+        return null;
+    }
+}
+
+export function savePushSyncInfo(className, endpoint) {
+    try {
+        localStorage.setItem(KEY_PUSH_SYNC_INFO, JSON.stringify({
+            className,
+            endpoint,
+            syncedAt: Date.now()
+        }));
+    } catch (e) {
+        console.warn('Push同期履歴の保存失敗', e);
+    }
+}
+
+export function clearPushSyncInfo() {
+    localStorage.removeItem(KEY_PUSH_SYNC_INFO);
 }
