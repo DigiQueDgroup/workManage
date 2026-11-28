@@ -1,8 +1,7 @@
 {
-  "name": "課題管理のジョ〜V2.0",
+  "name": "課題管理のジョ〜V2.1",
   "short_name": "課題管理",
-  "start_url": "/workManage-WebFront/",
-  "scope": "/workManage-WebFront/",
+  "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#000000",
