@@ -53,7 +53,7 @@ function toggleTaskStatus(event, taskId) {
 function updateHeader() {
     const headerEl = document.getElementById('header-class-name');
     if (headerEl) {
-        headerEl.innerHTML = `${escapeHtml(currentClass || '未設定')}<br>課題リストDev`;
+        headerEl.innerHTML = `${escapeHtml(currentClass || '未設定')}<br>課題リスト`;
     }
 }
 
