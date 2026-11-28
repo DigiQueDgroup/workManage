@@ -2,6 +2,7 @@
 import { escapeHtml, isOnline, formatDateTime, getRemainingTime, getSchoolYearCode } from './utils.js';
 import * as Storage from './storage.js';
 import * as Modal from './modal.js';
+import * as Push from './push.js';
 
 let currentClass = Storage.getStoredClass();
 let userName = Storage.getStoredUser();
@@ -52,7 +53,7 @@ function toggleTaskStatus(event, taskId) {
 function updateHeader() {
     const headerEl = document.getElementById('header-class-name');
     if (headerEl) {
-        headerEl.innerHTML = `${escapeHtml(currentClass || '未設定')}<br>課題リスト`;
+        headerEl.innerHTML = `${escapeHtml(currentClass || '未設定')}<br>課題リストDev`;
     }
 }
 
@@ -311,6 +312,8 @@ async function loadTasks() {
 // 初期化
 // ==========================================
 async function init() {
+    Push.updatePushButtonUI();
+
     if (!userName) {
         showClassSelection(false);
         document.getElementById('username-init-modal').style.display = 'flex'; 
@@ -321,6 +324,7 @@ async function init() {
         showClassSelection(false);
     } else {
         updateHeader();
+        Push.syncLastClass(currentClass);
         currentTasks = Storage.loadCachedTasks(currentClass);
         if (currentTasks.length > 0) {
             renderTasks(currentTasks);
@@ -403,6 +407,7 @@ function selectClass(cls) {
     document.getElementById('class-selection-ui').style.display = 'none';
     updateHeader();
     loadTasks();
+    Push.syncLastClass(currentClass, true);
 }
 
 async function createNewClass() {
@@ -568,6 +573,7 @@ window.submitTask = submitTask;
 window.refreshTasks = refreshTasks;
 window.toggleTaskStatus = toggleTaskStatus;
 window.switchView = switchView;
+window.togglePushNotification = () => Push.togglePushNotification(currentClass);
 
 // リスナー登録
 window.addEventListener('click', (event) => {
