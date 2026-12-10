@@ -1,188 +1,86 @@
-const API_URL = "https://workmanagebackend.25tomo.f5.si";
+// ★ Supabase の画面で確認した値に置き換えてください
+const SUPABASE_URL = "https://YOUR-PROJECT-REF.supabase.co";
+const SUPABASE_KEY = "YOUR-PUBLISHABLE-KEY"; // 公開用キー（sb_publishable_...）。secret キーは絶対に書かない
 
-/**
- * リトライ付きfetch関数
- */
-async function fetchWithRetry(url, options, retries = 3) {
-    for (let i = 0; i < retries; i++) {
-        try {
-            const response = await fetch(url, options);
-            if (response.ok) return response;
-            throw new Error(`HTTP ${response.status}`);
-        } catch (error) {
-            if (i === retries - 1) throw error;
-            const delay = Math.random() * 2000 + 1000;
-            await new Promise(resolve => setTimeout(resolve, delay));
-        }
+let db = null;
+
+function getDb() {
+    if (!db) {
+        if (!window.supabase) throw new Error("Supabaseライブラリを読み込めませんでした");
+        db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
     }
+    return db;
+}
+
+// Supabaseのエラーを例外にする
+function unwrap({ data, error }) {
+    if (error) throw new Error(error.message);
+    return data;
 }
 
 /**
  * 1. クラス一覧を取得する
- * 戻り値: {"status": "SUCCESS", "data": [...]}
+ * 戻り値: {"status": "SUCCESS", "data": ["1-1issR8", ...]}
  */
 async function apiGetClassList() {
-    const cacheBuster = `?t=${Date.now()}`;
-    const res = await fetchWithRetry(`${API_URL}/classList${cacheBuster}`, {
-        method: "GET",
-        mode: "cors"
-    });
-    return await res.json();
+    const rows = unwrap(await getDb()
+        .from("classes")
+        .select("class_name")
+        .order("class_name"));
+    return { status: "SUCCESS", data: rows.map(row => row.class_name) };
 }
 
 /**
  * 2. 指定したクラスの課題一覧を取得する
- * 戻り値: {"status": "SUCCESS", "data": [...]}
+ * 戻り値: {"status": "SUCCESS", "works": [...]}
  */
 async function apiGetTasks(className) {
-    const cacheBuster = `?t=${Date.now()}`;
-    const url = `${API_URL}/work/${encodeURIComponent(className)}${cacheBuster}`;
-    const res = await fetchWithRetry(url, {
-        method: "GET",
-        mode: "cors"
-    });
-    return await res.json();
+    const works = unwrap(await getDb()
+        .from("works")
+        .select("id, className:class_name, subject, title, description, date:due_at, createBy:created_by, createAt:created_at")
+        .eq("class_name", className)
+        .order("due_at"));
+    return { status: "SUCCESS", works };
 }
 
 /**
- * クラスを新規登録する (POST /classList)
- * @param {string} className - クラス名 (例: "1-1issR8")
+ * クラスを新規登録する（登録済みなら何もしない）
  */
 async function apiCreateClass(className) {
-    const res = await fetchWithRetry(`${API_URL}/classList`, {
-        method: "POST",
-        mode: "cors",
-        headers: {
-            "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-            className: className
-        })
-    });
-
-    if (!res.ok) {
-        const errorData = await res.json().catch(() => ({}));
-        throw new Error(errorData.message || `HTTP ${res.status}`);
-    }
-
-    return await res.json();
+    unwrap(await getDb()
+        .from("classes")
+        .upsert({ class_name: className }, { onConflict: "class_name", ignoreDuplicates: true }));
+    return { status: "SUCCESS" };
 }
 
 /**
  * 3. 課題を追加する
- * @param {string} className - クラス名 (例: "1-1issR1")
  * @param {object} payload - { subject, title, description, date, createBy }
- * 戻り値: 追加された課題データ
  */
 async function apiAddTask(className, payload) {
-    const url = `${API_URL}/work/${encodeURIComponent(className)}`;
-
-    // 自分の端末の Push endpoint を取得（取得できなければ空文字）
-    let pushEndpoint = "";
-    try {
-        if ("serviceWorker" in navigator && "PushManager" in window) {
-            const reg = await navigator.serviceWorker.getRegistration();
-            if (reg) {
-                const sub = await reg.pushManager.getSubscription();
-                if (sub) pushEndpoint = sub.endpoint;
-            }
-        }
-    } catch (e) {
-        console.warn("Push endpoint取得スキップ:", e);
-    }
-
-    const headers = {
-        "Content-Type": "application/json"
-    };
-    if (pushEndpoint) {
-        headers["X-Push-Endpoint"] = pushEndpoint;
-    }
-
-    const res = await fetchWithRetry(url, {
-        method: "POST",
-        mode: "cors",
-        headers: headers,
-        body: JSON.stringify(payload)
-    });
-    return await res.json();
+    unwrap(await getDb()
+        .from("works")
+        .insert({
+            class_name: className,
+            subject: payload.subject,
+            title: payload.title,
+            description: payload.description,
+            due_at: payload.date,
+            created_by: payload.createBy
+        }));
+    return { status: "SUCCESS" };
 }
 
 /**
  * 4. 課題を削除する
- * @param {string} className - クラス名
- * @param {number|string} id - 課題のID (例: 1)
- * 戻り値: boolean (成功なら true)
+ * 戻り値: boolean (削除できたら true)
  */
 async function apiDeleteTask(className, id) {
-    const url = `${API_URL}/work/${encodeURIComponent(className)}/${encodeURIComponent(id)}`;
-    const res = await fetchWithRetry(url, {
-        method: "DELETE",
-        mode: "cors"
-    });
-    // 204 No Content のため、json() は呼ばず成功(true)を返す
-    return res.ok;
-}
-
-// ==========================================
-// 5. Web Push 通知用 API（Javalinと連携）
-// ==========================================
-
-/**
- * VAPID公開鍵を取得する (GET /push/vapid-public-key)
- * 戻り値: { publicKey: "..." }
- */
-async function apiGetVapidPublicKey() {
-    const res = await fetchWithRetry(`${API_URL}/push/vapid-public-key`, {
-        method: "GET",
-        mode: "cors"
-    }, 1);
-    return await res.json();
-}
-
-/**
- * プッシュ通知の購読情報を登録・更新する (POST /push/subscribe)
- * @param {object} payload - { endpoint, p256dh, auth, lastClassId }
- */
-async function apiSubscribePush(payload) {
-    const res = await fetchWithRetry(`${API_URL}/push/subscribe`, {
-        method: "POST",
-        mode: "cors",
-        headers: {
-            "Content-Type": "application/json"
-        },
-        body: JSON.stringify(payload)
-    });
-    return await res.json().catch(() => ({ status: "SUCCESS" }));
-}
-
-/**
- * 最後に開いたクラスIDを更新する (POST /push/last-class)
- * @param {object} payload - { endpoint, lastClassId }
- */
-async function apiUpdateLastClass(payload) {
-    const res = await fetchWithRetry(`${API_URL}/push/last-class`, {
-        method: "POST",
-        mode: "cors",
-        headers: {
-            "Content-Type": "application/json"
-        },
-        body: JSON.stringify(payload)
-    }, 2);
-    return await res.json().catch(() => ({ status: "SUCCESS" }));
-}
-
-/**
- * プッシュ通知の購読を解除する (POST /push/unsubscribe)
- * @param {string} endpoint
- */
-async function apiUnsubscribePush(endpoint) {
-    const res = await fetchWithRetry(`${API_URL}/push/unsubscribe`, {
-        method: "POST",
-        mode: "cors",
-        headers: {
-            "Content-Type": "application/json"
-        },
-        body: JSON.stringify({ endpoint })
-    }, 2);
-    return res.ok;
+    const deleted = unwrap(await getDb()
+        .from("works")
+        .delete()
+        .eq("class_name", className)
+        .eq("id", id)
+        .select("id"));
+    return deleted.length > 0;
 }

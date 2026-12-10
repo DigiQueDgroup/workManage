@@ -4,7 +4,7 @@ import * as Modal from './modal.js';
 import { isOnline } from './utils.js';
 
 // バックエンド（Javalin）に /push/* エンドポイントを作ったら true に切り替えてください
-const PUSH_BACKEND_READY = true;
+const PUSH_BACKEND_READY = false;
 
 // フロント単体テスト用のVAPID公開鍵（npx web-push generate-vapid-keys 等で作った公開鍵を入れる）
 // PUSH_BACKEND_READY = true の時はサーバー(apiGetVapidPublicKey)から取得した鍵を優先します
