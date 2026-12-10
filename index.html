@@ -22,6 +22,7 @@
     <link rel="manifest" href="manifest.json">
 
     <!-- JavaScriptはjs下に　※apiとui the宣言順番は変えない -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" crossorigin="anonymous"></script>
     <script src="js/api.js"></script>
     <script type="module" src="./js/app.js"></script>
     
@@ -85,7 +86,7 @@
     <div class="view-toggle-bar">
         <button id="toggle-list-btn" class="toggle-btn active" onclick="switchView('list')">🗂️ カード表示</button>
         <button id="toggle-cal-btn" class="toggle-btn" onclick="switchView('calendar')">📅 カレンダー表示</button>
-        <button id="push-toggle-btn" class="toggle-btn" onclick="togglePushNotification()">🔕 通知</button>
+        <button id="push-toggle-btn" class="toggle-btn" style="display:none" onclick="togglePushNotification()">🔕 通知</button>
     </div>
 
     <main id="task-list" class="task-grid"></main>
@@ -223,7 +224,7 @@
 
     <script>
         if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.register('sw-.js', { scope: './' })
+            navigator.serviceWorker.register('sw.js', { scope: './' })
                 .then(registration => console.log('SW registered with scope:', registration.scope))
                 .catch(error => console.log('SW- registration failed:', error));
         }
