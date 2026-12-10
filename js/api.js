@@ -1,7 +1,7 @@
 // Supabase の接続先（公開してよい値のみ）
 const SUPABASE_URL = "https://liyixqcbocqgrjhnsmsr.supabase.co";
 const SUPABASE_KEY = "sb_publishable_q9WdY49y8otsefErtxEl3w_NJEy1y2p"; // 公開用キー（sb_publishable_...）。secret キーは絶対に書かない
-const VAPID_PUBLIC_KEY = ""; // 通知用の公開鍵（秘密鍵はここに書かない）
+const VAPID_PUBLIC_KEY = "BMRQwuABHzINwVyu-yipyh8zv9PQ6w4XYaqeqATfLvYfiBTf2mxZkByxo8ebMmYeSyxcyplE42D3kjreUWtJtY4"; // 通知用の公開鍵（秘密鍵はここに書かない）
 
 let db = null;
 
