@@ -1,6 +1,6 @@
-// ★ Supabase の画面で確認した値に置き換えてください
-const SUPABASE_URL = "https://YOUR-PROJECT-REF.supabase.co";
-const SUPABASE_KEY = "YOUR-PUBLISHABLE-KEY"; // 公開用キー（sb_publishable_...）。secret キーは絶対に書かない
+// Supabase の接続先（公開してよい値のみ）
+const SUPABASE_URL = "https://liyixqcbocqgrjhnsmsr.supabase.co";
+const SUPABASE_KEY = "sb_publishable_q9WdY49y8otsefErtxEl3w_NJEy1y2p"; // 公開用キー（sb_publishable_...）。secret キーは絶対に書かない
 
 let db = null;
 
