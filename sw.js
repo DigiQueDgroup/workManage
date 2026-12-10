@@ -2,7 +2,7 @@
 https://github.com/tomoIss/workManage-WebFront
 */
 const CACHE_PREFIX = 'kadai-kanri-'; 
-const CACHE_NAME = CACHE_PREFIX + 'v3.0';
+const CACHE_NAME = CACHE_PREFIX + 'v3.1';
 
 const urlsToCache = [
   './',

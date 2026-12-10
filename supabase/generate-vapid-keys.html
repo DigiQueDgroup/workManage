@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="ja">
+<meta charset="UTF-8">
+<title>VAPID鍵の作成</title>
+<body style="font-family: sans-serif; max-width: 720px; margin: 24px auto; padding: 0 16px;">
+<h1>VAPID鍵の作成</h1>
+<p>鍵はこのブラウザ内だけで作られ、どこにも送信されません。ページを開き直すと別の鍵になります。</p>
+<p>VAPID_PUBLIC_KEY（公開してよい）<br><textarea id="pub" rows="3" style="width:100%" readonly></textarea></p>
+<p>VAPID_PRIVATE_KEY（<b>誰にも送らない</b>）<br><textarea id="priv" rows="2" style="width:100%" readonly></textarea></p>
+<script>
+  const b64url = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)))
+    .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  (async () => {
+    const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+    document.getElementById('pub').value = b64url(await crypto.subtle.exportKey('raw', pair.publicKey));
+    document.getElementById('priv').value = (await crypto.subtle.exportKey('jwk', pair.privateKey)).d;
+  })();
+</script>
+</body>
+</html>

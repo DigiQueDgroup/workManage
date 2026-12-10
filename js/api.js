@@ -1,6 +1,7 @@
 // Supabase の接続先（公開してよい値のみ）
 const SUPABASE_URL = "https://liyixqcbocqgrjhnsmsr.supabase.co";
 const SUPABASE_KEY = "sb_publishable_q9WdY49y8otsefErtxEl3w_NJEy1y2p"; // 公開用キー（sb_publishable_...）。secret キーは絶対に書かない
+const VAPID_PUBLIC_KEY = ""; // 通知用の公開鍵（秘密鍵はここに書かない）
 
 let db = null;
 
@@ -58,7 +59,7 @@ async function apiCreateClass(className) {
  * @param {object} payload - { subject, title, description, date, createBy }
  */
 async function apiAddTask(className, payload) {
-    unwrap(await getDb()
+    const work = unwrap(await getDb()
         .from("works")
         .insert({
             class_name: className,
@@ -67,7 +68,10 @@ async function apiAddTask(className, payload) {
             description: payload.description,
             due_at: payload.date,
             created_by: payload.createBy
-        }));
+        })
+        .select("id")
+        .single());
+    notifyNewWork(work.id); // 通知の完了は待たない
     return { status: "SUCCESS" };
 }
 
@@ -83,4 +87,53 @@ async function apiDeleteTask(className, id) {
         .eq("id", id)
         .select("id"));
     return deleted.length > 0;
+}
+
+// ==========================================
+// 5. Web Push 通知
+// ==========================================
+
+// 同じクラスの端末への通知を依頼する（失敗しても課題の追加は成功扱い）
+async function notifyNewWork(workId) {
+    try {
+        let senderEndpoint = "";
+        if ("serviceWorker" in navigator && "PushManager" in window) {
+            const reg = await navigator.serviceWorker.getRegistration();
+            const sub = await reg?.pushManager.getSubscription();
+            if (sub) senderEndpoint = sub.endpoint; // 自分には通知しない
+        }
+        const { error } = await getDb().functions.invoke("notify-new-work", {
+            body: { workId, senderEndpoint }
+        });
+        if (error) console.warn("通知の送信に失敗:", error);
+    } catch (e) {
+        console.warn("通知の送信に失敗:", e);
+    }
+}
+
+async function apiGetVapidPublicKey() {
+    return { publicKey: VAPID_PUBLIC_KEY };
+}
+
+async function apiSubscribePush(payload) {
+    unwrap(await getDb().rpc("save_push_subscription", {
+        p_endpoint: payload.endpoint,
+        p_p256dh: payload.p256dh,
+        p_auth: payload.auth,
+        p_class: payload.lastClassId
+    }));
+    return { status: "SUCCESS" };
+}
+
+async function apiUpdateLastClass(payload) {
+    unwrap(await getDb().rpc("set_push_class", {
+        p_endpoint: payload.endpoint,
+        p_class: payload.lastClassId
+    }));
+    return { status: "SUCCESS" };
+}
+
+async function apiUnsubscribePush(endpoint) {
+    unwrap(await getDb().rpc("delete_push_subscription", { p_endpoint: endpoint }));
+    return true;
 }
