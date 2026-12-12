@@ -16,7 +16,7 @@ body {
     color: var(--text-white);
     font-family: 'Zen Maru Gothic', sans-serif;
     margin: 0;
-    padding: 20px 20px 100px 20px;
+    padding: 20px 20px calc(130px + env(safe-area-inset-bottom)) 20px;
     min-height: 100vh;
     /* テキストのレンダリングを最適化 */
     text-rendering: optimizeLegibility;
@@ -54,29 +54,7 @@ header {
     box-shadow: 2px 2px 0px rgba(0, 0, 0, 0.3);
 }
 
-/* --- Refresh Button --- */
-.refresh-btn {
-    background: var(--menu-bg);
-    color: #333;
-    width: 50px;
-    height: 50px;
-    font-size: 1.5rem;
-    border: 3px solid #333;
-    border-radius: 50%;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 4px 4px 0px rgba(0, 0, 0, 0.3);
-    transition: all 0.1s;
-    z-index: 10;
-    outline: none;
-}
 
-.refresh-btn:active {
-    transform: translate(2px, 2px);
-    box-shadow: 2px 2px 0px rgba(0, 0, 0, 0.3);
-}
 
 .refresh-icon {
     display: inline-block;
@@ -92,24 +70,6 @@ header {
     to { transform: rotate(360deg); }
 }
 
-/* --- Add Button --- */
-.add-btn {
-    background: var(--shadow-yellow);
-    color: #000;
-    padding: 10px 20px;
-    font-size: 1.1rem;
-    font-weight: 900;
-    border: 3px solid #333;
-    border-radius: 8px;
-    box-shadow: 4px 4px 0px rgba(0, 0, 0, 0.3);
-    cursor: pointer;
-    transition: all 0.1s;
-}
-
-.add-btn:active {
-    transform: translate(2px, 2px);
-    box-shadow: 2px 2px 0px rgba(0, 0, 0, 0.3);
-}
 
 /* --- Task Grid & Cards --- */
 .task-grid {
@@ -516,19 +476,6 @@ header {
 }
 
 /* --- Media Queries for Responsive Header --- */
-@media (min-width: 481px) {
-    /* PC/タブレット画面: 更新ボタンをヘッダーの絶対中央に配置 */
-    .refresh-btn {
-        position: absolute;
-        left: 50%;
-        top: 50%;
-        transform: translate(-50%, -50%);
-    }
-    .refresh-btn:active {
-        transform: translate(-50%, -48%);
-    }
-}
-
 @media (max-width: 480px) {
     /* スマホ画面: 縦に並べるが1段目を横並びにする */
     header {
@@ -546,19 +493,7 @@ header {
         margin-right: auto;
     }
 
-    .refresh-btn {
-        position: absolute;
-        top: 0;
-        right: 0;
-        width: 55px;
-        height: 55px;
-    }
 
-    .add-btn {
-        align-self: stretch;
-        text-align: center;
-        margin-top: 5px;
-    }
 
     .task-grid {
         grid-template-columns: 1fr;
@@ -606,13 +541,6 @@ header {
 }
 
 /* --- 表示切替トグル --- */
-.view-toggle-bar {
-    display: flex;
-    justify-content: center;
-    gap: 8px;
-    margin: 12px auto;
-    max-width: 400px;
-}
 .toggle-btn {
     flex: 1;
     padding: 8px 16px;
@@ -732,3 +660,202 @@ header {
     align-items: center;
     font-size: 0.85rem;
 }
+/* ==========================================
+   Material Symbols アイコン
+   ========================================== */
+.ms {
+    font-family: 'Material Symbols Rounded';
+    font-weight: normal;
+    font-style: normal;
+    font-size: 24px;
+    line-height: 1;
+    letter-spacing: normal;
+    text-transform: none;
+    display: inline-block;
+    white-space: nowrap;
+    direction: ltr;
+    font-feature-settings: 'liga';
+    -webkit-font-feature-settings: 'liga';
+    -webkit-font-smoothing: antialiased;
+    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    /* フォントが読み込まれるまで、アイコン名の文字が見えないようにする */
+    opacity: 0;
+    transition: font-variation-settings 0.3s ease, opacity 0.15s;
+}
+.icons-ready .ms { opacity: 1; }
+
+/* ==========================================
+   下部メニュー（liquid glass 風）
+   ========================================== */
+html, body { overscroll-behavior-y: contain; }
+
+.bottom-nav {
+    --nav-h: 64px;
+    position: fixed;
+    left: 50%;
+    bottom: calc(env(safe-area-inset-bottom) + 14px);
+    transform: translateX(-50%);
+    z-index: 90;
+    width: min(calc(100% - 32px), 440px);
+    height: var(--nav-h);
+    padding: 0 6px;
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    border-radius: 32px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.08));
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    box-shadow:
+        0 10px 30px rgba(0, 0, 0, 0.35),
+        inset 0 1px 0 rgba(255, 255, 255, 0.55),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.12);
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* 選択中の場所へ滑らかに動く光る板 */
+.nav-indicator {
+    position: absolute;
+    top: 6px;
+    bottom: 6px;
+    left: 6px;
+    width: calc((100% - 12px) / 4);
+    border-radius: 26px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.14));
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 2px 10px rgba(0, 0, 0, 0.18);
+    transition: transform 0.5s cubic-bezier(0.34, 1.35, 0.5, 1);
+    pointer-events: none;
+}
+.bottom-nav[data-active="home"] .nav-indicator { transform: translateX(0); }
+.bottom-nav[data-active="calendar"] .nav-indicator { transform: translateX(100%); }
+.bottom-nav[data-active="settings"] .nav-indicator { transform: translateX(300%); }
+
+.nav-item,
+.nav-add {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 0;
+    background: none;
+    border: none;
+    font-family: inherit;
+    color: rgba(255, 255, 255, 0.78);
+    cursor: pointer;
+}
+.nav-item .ms { transition: transform 0.3s ease, font-variation-settings 0.3s ease; }
+.nav-item.active { color: var(--shadow-yellow); }
+.nav-item.active .ms {
+    font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    transform: translateY(-1px) scale(1.08);
+}
+.nav-item:active .ms { transform: scale(0.9); }
+
+.nav-label {
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    line-height: 1;
+}
+
+/* 中央の追加ボタン（半分だけバーから飛び出す） */
+.nav-add { justify-content: flex-end; padding-bottom: 8px; cursor: default; }
+.nav-fab {
+    position: absolute;
+    left: 50%;
+    top: -28px;
+    transform: translateX(-50%);
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    border: 3px solid rgba(255, 255, 255, 0.85);
+    background: linear-gradient(180deg, #ffd95e, var(--shadow-yellow));
+    color: #1b263b;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    cursor: pointer;
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s;
+}
+.nav-fab .ms { font-size: 32px; font-variation-settings: 'FILL' 0, 'wght' 600, 'GRAD' 0, 'opsz' 24; }
+.nav-fab:active { transform: translateX(-50%) scale(0.92); box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35); }
+
+/* アイコンフォントを読み込めなかった時の代わり */
+.icons-failed .ms { display: none; }
+.icons-failed .nav-fab::after { content: '+'; font-size: 2rem; font-weight: 900; line-height: 1; }
+
+/* ガラス表現が使えない環境・設定では、不透明にする */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .bottom-nav { background: rgba(18, 60, 48, 0.96); }
+}
+@media (prefers-reduced-transparency: reduce) {
+    .bottom-nav { background: rgba(18, 60, 48, 0.96); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .nav-indicator, .nav-item .ms, .nav-fab { transition: none; }
+}
+
+/* ==========================================
+   設定画面
+   ========================================== */
+body[data-view="settings"] #status-msg { display: none !important; }
+
+#settings-view {
+    max-width: 600px;
+    margin: 0 auto;
+}
+.settings-title {
+    margin: 0 0 16px;
+    font-size: 1.4rem;
+    font-weight: 900;
+}
+.settings-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: var(--menu-bg);
+    color: #000;
+    border: 3px solid #333;
+    border-radius: 12px;
+    box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.3);
+    padding: 14px 16px;
+    margin-bottom: 16px;
+}
+.settings-icon { color: var(--bg-green); flex: none; }
+.settings-text { flex: 1; min-width: 0; }
+.settings-label { font-weight: 900; }
+.settings-value { font-size: 0.85rem; color: #555; overflow-wrap: anywhere; }
+.settings-btn { flex: none; min-width: 72px; background: #1b3a2f; }
+.settings-btn:active { transform: scale(0.96); }
+
+/* ==========================================
+   引っ張って更新
+   ========================================== */
+#ptr {
+    position: fixed;
+    top: 0;
+    left: 50%;
+    z-index: 80;
+    width: 44px;
+    height: 44px;
+    margin-left: -22px;
+    border-radius: 50%;
+    background: var(--menu-bg);
+    color: var(--bg-green);
+    border: 3px solid #333;
+    box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transform: translateY(-70px);
+    opacity: 0;
+    pointer-events: none;
+}
+#ptr.releasing { transition: transform 0.25s ease, opacity 0.25s ease; }
+#ptr.loading .ms { animation: icon-spin 0.8s linear infinite; }

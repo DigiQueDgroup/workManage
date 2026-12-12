@@ -42,7 +42,7 @@ export async function updatePushButtonUI() {
     if (!btn) return;
 
     if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
-        btn.innerText = isIosSafariWithoutPwa() ? '🔕 通知(要ホーム追加)' : '🔕 通知非対応';
+        btn.innerText = isIosSafariWithoutPwa() ? '要ホーム追加' : '非対応';
         btn.classList.remove('active');
         return;
     }
@@ -51,10 +51,10 @@ export async function updatePushButtonUI() {
         const reg = await navigator.serviceWorker.ready;
         const sub = await reg.pushManager.getSubscription();
         if (sub) {
-            btn.innerText = '🔔 通知ON';
+            btn.innerText = 'ON';
             btn.classList.add('active');
         } else {
-            btn.innerText = '🔕 通知OFF';
+            btn.innerText = 'OFF';
             btn.classList.remove('active');
         }
     } catch (e) {

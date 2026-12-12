@@ -3,6 +3,7 @@ import { escapeHtml, isOnline, formatDateTime, getRemainingTime, getSchoolYearCo
 import * as Storage from './storage.js';
 import * as Modal from './modal.js';
 import * as Push from './push.js';
+import { setupPullToRefresh } from './pull-refresh.js';
 
 let currentClass = Storage.getStoredClass();
 let userName = Storage.getStoredUser();
@@ -55,6 +56,7 @@ function updateHeader() {
     if (headerEl) {
         headerEl.innerHTML = `${escapeHtml(currentClass || '未設定')}<br>課題リスト`;
     }
+    updateSettings();
 }
 
 function renderTasks(tasks) {
@@ -224,23 +226,40 @@ function switchView(mode) {
     currentView = mode;
     const taskListEl = document.getElementById('task-list');
     const calendarViewEl = document.getElementById('calendar-view');
-    const listBtn = document.getElementById('toggle-list-btn');
-    const calBtn = document.getElementById('toggle-cal-btn');
+    const settingsViewEl = document.getElementById('settings-view');
+
+    taskListEl.style.display = mode === 'list' ? 'grid' : 'none';
+    calendarViewEl.style.display = mode === 'calendar' ? 'block' : 'none';
+    settingsViewEl.style.display = mode === 'settings' ? 'block' : 'none';
+    document.body.dataset.view = mode;
+
+    // 下部メニューの選択位置を動かす
+    const navKey = mode === 'list' ? 'home' : mode;
+    const nav = document.getElementById('bottom-nav');
+    nav.dataset.active = navKey;
+    nav.querySelectorAll('.nav-item').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.view === navKey);
+    });
 
     if (mode === 'list') {
-        listBtn.classList.add('active');
-        calBtn.classList.remove('active');
-        taskListEl.style.display = 'grid';
-        calendarViewEl.style.display = 'none';
         renderTasks(currentTasks);
-    } else {
-        calBtn.classList.add('active');
-        listBtn.classList.remove('active');
-        taskListEl.style.display = 'none';
-        calendarViewEl.style.display = 'block';
+    } else if (mode === 'calendar') {
         // 外部ファイル読み込みを行わず、即座に直接描画
         renderCalendar();
+    } else {
+        updateSettings();
     }
+    window.scrollTo({ top: 0 });
+}
+
+// 設定画面の表示内容を更新する
+function updateSettings() {
+    document.getElementById('settings-class').textContent = currentClass || '未設定';
+    document.getElementById('settings-user').textContent = userName || '未設定';
+}
+
+function openUsernameSettings() {
+    document.getElementById('username-init-modal').style.display = 'flex';
 }
 
 // ==========================================
@@ -573,6 +592,7 @@ window.submitTask = submitTask;
 window.refreshTasks = refreshTasks;
 window.toggleTaskStatus = toggleTaskStatus;
 window.switchView = switchView;
+window.openUsernameSettings = openUsernameSettings;
 window.togglePushNotification = () => Push.togglePushNotification(currentClass);
 
 // リスナー登録
@@ -584,4 +604,8 @@ window.addEventListener('click', (event) => {
     }
 });
 
-window.addEventListener('DOMContentLoaded', init);
+window.addEventListener('DOMContentLoaded', () => {
+    document.body.dataset.view = 'list';
+    setupPullToRefresh(refreshTasks);
+    init();
+});
