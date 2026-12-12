@@ -79,10 +79,6 @@
         </div>
     </div>
 
-    <header>
-        <div class="menu-label" onclick="promptClassChange()" id="header-class-name">未設定<br>課題リスト</div>
-    </header>
-
     <main id="task-list" class="task-grid"></main>
 
     <!-- ★追加：カレンダー表示用コンテナ -->
@@ -126,8 +122,9 @@
             <span class="ms">calendar_month</span><span class="nav-label">カレンダー</span>
         </button>
         <div class="nav-add">
-            <button class="nav-fab" onclick="openAddModal()" aria-label="新しい課題を追加"><span class="ms">add</span></button>
-            <span class="nav-label">追加</span>
+            <button class="nav-fab" onclick="openAddModal()" aria-label="新しい課題を追加">
+                <span class="ms">add</span><span class="nav-label">追加</span>
+            </button>
         </div>
         <button class="nav-item" data-view="settings" onclick="switchView('settings')">
             <span class="ms">settings</span><span class="nav-label">設定</span>
