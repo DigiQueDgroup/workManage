@@ -1,11 +1,10 @@
 // js/pager.js
 // ホーム / カレンダー / 設定 を横に並べて、指の動きに合わせてスライドさせる
 
-const LAST = 2;               // 画面は 0:ホーム 1:カレンダー 2:設定
+const COUNT = 3;              // 画面は 0:ホーム 1:カレンダー 2:設定（端はつながっていて、輪になっている）
 const EDGE = 24;              // 画面の左端(px)は、ブラウザの「戻る」操作のため使わない
 const FLICK_SPEED = 0.35;     // この速さ(px/ms)以上で払うと、距離が短くても切り替える
 const FLICK_DISTANCE = 0.25;  // 画面幅のこの割合以上動かすと切り替える
-const EDGE_RESIST = 0.35;     // 端を越えて引っ張った時の重さ
 
 export function setupPager({ onPrepare, onSettle }) {
     const pager = document.getElementById('pager');
@@ -20,13 +19,23 @@ export function setupPager({ onPrepare, onSettle }) {
     let raf = 0;
     let drag = null;
 
+    const wrap = (n) => ((n % COUNT) + COUNT) % COUNT;
+
     // 下部メニューは「追加」ボタンが間に入るので、列の位置に変換する
-    const navColumn = (p) => (p <= 1 ? p : 1 + (p - 1) * 2);
+    // （設定とホームの間は、光る板が右端から出て、左端から入ってくる）
+    const navColumn = (p) => {
+        const n = wrap(p);
+        if (n <= 1) return n;
+        if (n <= 2) return 1 + (n - 1) * 2;
+        const t = n - 2;
+        return t < 0.5 ? 3 + t * 2 : -1 + (t - 0.5) * 2;
+    };
 
     function setPos(p) {
         pos = p;
         panes.forEach((pane, i) => {
-            const offset = i - p;
+            // 輪になっているので、一番近い側の位置にする（-1.5 〜 1.5）
+            const offset = wrap(i - p + 1.5) - 1.5;
             const show = i === anchor || Math.abs(offset) < 1;
             pane.style.display = show ? 'block' : 'none';
             pane.style.transform = offset === 0 ? '' : `translate3d(${offset * 100}%, 0, 0)`;
@@ -37,11 +46,12 @@ export function setupPager({ onPrepare, onSettle }) {
 
     function finish(target) {
         raf = 0;
-        const changed = target !== index;
-        index = target;
-        anchor = target;
-        setPos(target);
-        if (changed) onSettle(target);
+        const next = wrap(target);
+        const changed = next !== index;
+        index = next;
+        anchor = next;
+        setPos(next);
+        if (changed) onSettle(next);
     }
 
     function animateTo(target) {
@@ -97,15 +107,12 @@ export function setupPager({ onPrepare, onSettle }) {
             }
             // 隣の画面の中身を用意してから動かす
             const base = Math.round(drag.startPos);
-            [base - 1, base + 1].forEach((i) => { if (i >= 0 && i <= LAST) onPrepare(i); });
+            [base - 1, base + 1].forEach((i) => onPrepare(wrap(i)));
             if (window.scrollY > 0) window.scrollTo(0, 0);
         }
 
         const width = pager.clientWidth || window.innerWidth;
-        let p = drag.startPos - dx / width;
-        if (p < 0) p *= EDGE_RESIST;
-        if (p > LAST) p = LAST + (p - LAST) * EDGE_RESIST;
-        setPos(p);
+        setPos(drag.startPos - dx / width);
 
         const dt = e.timeStamp - drag.lastT;
         if (dt > 0) drag.v = (t.clientX - drag.lastX) / dt;
@@ -129,7 +136,7 @@ export function setupPager({ onPrepare, onSettle }) {
         } else if (Math.abs(moved) > FLICK_DISTANCE) {
             target = base + (moved > 0 ? 1 : -1);
         }
-        animateTo(Math.max(0, Math.min(LAST, target)));
+        animateTo(target);
     };
     document.addEventListener('touchend', end);
     document.addEventListener('touchcancel', end);

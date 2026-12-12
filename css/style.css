@@ -714,6 +714,8 @@ body { touch-action: pan-y pinch-zoom; }
         inset 0 1px 0 rgba(255, 255, 255, 0.55),
         inset 0 -1px 0 rgba(255, 255, 255, 0.12);
     -webkit-tap-highlight-color: transparent;
+    /* 光る板が端から出入りする時に、バーの外へはみ出さないようにする */
+    overflow: hidden;
 }
 
 /* 選択中の場所へ滑らかに動く光る板 */
