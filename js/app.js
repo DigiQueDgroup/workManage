@@ -4,6 +4,7 @@ import * as Storage from './storage.js';
 import * as Modal from './modal.js';
 import * as Push from './push.js';
 import { setupPullToRefresh } from './pull-refresh.js';
+import { setupPager } from './pager.js';
 
 let currentClass = Storage.getStoredClass();
 let userName = Storage.getStoredUser();
@@ -222,34 +223,44 @@ function renderCalendar() {
 // ==========================================
 // 表示切り替え処理（直接描画）
 // ==========================================
-function switchView(mode) {
-    currentView = mode;
-    const taskListEl = document.getElementById('task-list');
-    const calendarViewEl = document.getElementById('calendar-view');
-    const settingsViewEl = document.getElementById('settings-view');
+const VIEW_MODES = ['list', 'calendar', 'settings'];
+let pager = null;
 
-    taskListEl.style.display = mode === 'list' ? 'grid' : 'none';
-    calendarViewEl.style.display = mode === 'calendar' ? 'block' : 'none';
-    settingsViewEl.style.display = mode === 'settings' ? 'block' : 'none';
-    document.body.dataset.view = mode;
-
-    // 下部メニューの選択位置を動かす
+// 下部メニューの選択状態を合わせる（光る板の動きは pager.js が担当）
+function setNav(mode) {
     const navKey = mode === 'list' ? 'home' : mode;
+    document.body.dataset.view = mode;
     const nav = document.getElementById('bottom-nav');
     nav.dataset.active = navKey;
     nav.querySelectorAll('.nav-item').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.view === navKey);
     });
+}
 
+function renderView(mode) {
     if (mode === 'list') {
         renderTasks(currentTasks);
     } else if (mode === 'calendar') {
-        // 外部ファイル読み込みを行わず、即座に直接描画
         renderCalendar();
     } else {
         updateSettings();
     }
+}
+
+// メニューのタップで切り替える
+function switchView(mode) {
+    currentView = mode;
+    setNav(mode);
+    renderView(mode);
     window.scrollTo({ top: 0 });
+    pager.goTo(VIEW_MODES.indexOf(mode));
+}
+
+// スワイプなどで画面の切り替えが終わった時
+function onPagerSettle(index) {
+    const mode = VIEW_MODES[index];
+    currentView = mode;
+    setNav(mode);
 }
 
 // 設定画面の表示内容を更新する
@@ -606,6 +617,10 @@ window.addEventListener('click', (event) => {
 
 window.addEventListener('DOMContentLoaded', () => {
     document.body.dataset.view = 'list';
+    pager = setupPager({
+        onPrepare: (index) => renderView(VIEW_MODES[index]),
+        onSettle: onPagerSettle
+    });
     setupPullToRefresh(refreshTasks);
     init();
 });

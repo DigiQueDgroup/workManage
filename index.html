@@ -79,35 +79,42 @@
         </div>
     </div>
 
-    <main id="task-list" class="task-grid"></main>
 
-    <!-- ★追加：カレンダー表示用コンテナ -->
-    <div id="calendar-view" style="display: none;"></div>
-
-    <!-- 設定画面 -->
-    <section id="settings-view" style="display: none;">
-        <h2 class="settings-title">設定</h2>
-        <div class="settings-row">
-            <span class="ms settings-icon">groups</span>
-            <div class="settings-text"><div class="settings-label">クラス</div><div class="settings-value" id="settings-class">未設定</div></div>
-            <button class="toggle-btn settings-btn" onclick="promptClassChange()">変更</button>
+    <!-- 画面本体（左右のスワイプで ホーム / カレンダー / 設定 を切り替える） -->
+    <div id="pager">
+        <div class="pane anchor" data-view="list">
+            <main id="task-list" class="task-grid"></main>
+            <div id="status-msg">チョークで書き込み中...</div>
         </div>
-        <div class="settings-row">
-            <span class="ms settings-icon">person</span>
-            <div class="settings-text"><div class="settings-label">ユーザー名</div><div class="settings-value" id="settings-user">未設定</div></div>
-            <button class="toggle-btn settings-btn" onclick="openUsernameSettings()">変更</button>
+        <div class="pane" data-view="calendar">
+            <div id="calendar-view"></div>
         </div>
-        <div class="settings-row">
-            <span class="ms settings-icon">notifications</span>
-            <div class="settings-text"><div class="settings-label">通知</div><div class="settings-value">課題が追加されたとき</div></div>
-            <button id="push-toggle-btn" class="toggle-btn settings-btn" onclick="togglePushNotification()">通知</button>
+        <div class="pane" data-view="settings">
+            <section id="settings-view">
+                <h2 class="settings-title">設定</h2>
+                <div class="settings-row">
+                    <span class="ms settings-icon">groups</span>
+                    <div class="settings-text"><div class="settings-label">クラス</div><div class="settings-value" id="settings-class">未設定</div></div>
+                    <button class="toggle-btn settings-btn" onclick="promptClassChange()">変更</button>
+                </div>
+                <div class="settings-row">
+                    <span class="ms settings-icon">person</span>
+                    <div class="settings-text"><div class="settings-label">ユーザー名</div><div class="settings-value" id="settings-user">未設定</div></div>
+                    <button class="toggle-btn settings-btn" onclick="openUsernameSettings()">変更</button>
+                </div>
+                <div class="settings-row">
+                    <span class="ms settings-icon">notifications</span>
+                    <div class="settings-text"><div class="settings-label">通知</div><div class="settings-value">課題が追加されたとき</div></div>
+                    <button id="push-toggle-btn" class="toggle-btn settings-btn" onclick="togglePushNotification()">通知</button>
+                </div>
+                <div class="settings-row">
+                    <span class="ms settings-icon refresh-icon">refresh</span>
+                    <div class="settings-text"><div class="settings-label">データ更新</div><div class="settings-value">最新の課題を取得します</div></div>
+                    <button class="toggle-btn settings-btn" onclick="refreshTasks()">更新</button>
+                </div>
+            </section>
         </div>
-        <div class="settings-row">
-            <span class="ms settings-icon refresh-icon">refresh</span>
-            <div class="settings-text"><div class="settings-label">データ更新</div><div class="settings-value">最新の課題を取得します</div></div>
-            <button class="toggle-btn settings-btn" onclick="refreshTasks()">更新</button>
-        </div>
-    </section>
+    </div>
 
     <!-- 引っ張って更新の表示 -->
     <div id="ptr" aria-hidden="true"><span class="ms">refresh</span></div>
@@ -131,7 +138,6 @@
         </button>
     </nav>
 
-    <div id="status-msg">チョークで書き込み中...</div>
 
     <!-- ネイティブ風ポップアップ -->
     <div id="native-popup" class="native-popup" aria-live="assertive">

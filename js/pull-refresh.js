@@ -10,6 +10,7 @@ export function setupPullToRefresh(onRefresh) {
     if (!ptr) return;
     const icon = ptr.querySelector('.ms');
 
+    let startX = 0;
     let startY = 0;
     let pull = 0;
     let tracking = false;
@@ -36,6 +37,7 @@ export function setupPullToRefresh(onRefresh) {
 
     document.addEventListener('touchstart', (e) => {
         if (busy || e.touches.length !== 1 || window.scrollY > 0 || blocked(e.target)) return;
+        startX = e.touches[0].clientX;
         startY = e.touches[0].clientY;
         pull = 0;
         tracking = true;
@@ -45,6 +47,13 @@ export function setupPullToRefresh(onRefresh) {
     document.addEventListener('touchmove', (e) => {
         if (!tracking) return;
         const dy = e.touches[0].clientY - startY;
+        // 横方向の動きは画面の切り替え用なので、引っ張って更新はしない
+        if (Math.abs(e.touches[0].clientX - startX) > Math.abs(dy)) {
+            if (pull > 0) hide();
+            pull = 0;
+            tracking = false;
+            return;
+        }
         if (dy <= 0 || window.scrollY > 0) {
             // 上方向、またはスクロールが始まった場合は引っ張りを中止
             if (pull > 0) hide();
