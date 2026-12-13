@@ -2,7 +2,7 @@
 https://github.com/tomoIss/workManage-WebFront
 */
 const CACHE_PREFIX = 'kadai-kanri-'; 
-const CACHE_NAME = CACHE_PREFIX + 'v3.4';
+const CACHE_NAME = CACHE_PREFIX + 'v4.0';
 
 const urlsToCache = [
   './',
@@ -18,9 +18,9 @@ const urlsToCache = [
   './js/pull-refresh.js',
   './js/pager.js',
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js',
-  // ※ もし新しく js/push.js 等を作る場合はここにも './js/push.js' を追加してください
   './icon/icon-192.jpg',
-  './icon/icon-512.jpg'
+  './icon/icon-192.png',
+  './icon/icon-512.png'
 ];
 
 self.addEventListener('install', (event) => {

@@ -10,12 +10,17 @@ let currentClass = Storage.getStoredClass();
 let userName = Storage.getStoredUser();
 let currentTasks = [];
 let existingClasses = [];
+let taskFilter = Storage.getTaskFilter(); // 'todo' | 'done' | 'all'
+
+// 未完了の一覧では、期限がこの日数より前に過ぎた課題は表示しない
+const OVERDUE_HIDE_DAYS = 14;
 
 // 表示切り替え管理用 ('list' | 'calendar')
 let currentView = 'list';
 
 // カレンダー用状態
-let calDisplayDate = new Date(); // 表示対象の年月
+let calDisplayDate = new Date(); // 表示対象の年月（日は常に1日にそろえる）
+calDisplayDate.setDate(1);
 let calSelectedDateStr = null;   // 選択中の日付 (YYYY-MM-DD)
 
 // ==========================================
@@ -60,12 +65,43 @@ function updateHeader() {
     updateSettings();
 }
 
+// 課題を、今のフィルタで絞り込む
+function matchesFilter(task, doneList, filter) {
+    const isDone = doneList.includes(Storage.getTaskFingerprint(task));
+    if (filter === 'done') return isDone;
+    if (filter === 'all') return true;
+    if (isDone) return false;
+    if (!task.期限) return true;
+    const overdueMs = Date.now() - new Date(task.期限).getTime();
+    return !(overdueMs > OVERDUE_HIDE_DAYS * 24 * 60 * 60 * 1000);
+}
+
+function updateFilterBar(validTasks, doneList) {
+    document.querySelectorAll('.filter-chip').forEach(chip => {
+        const f = chip.dataset.filter;
+        const active = f === taskFilter;
+        chip.classList.toggle('active', active);
+        chip.setAttribute('aria-pressed', String(active));
+        chip.querySelector('.chip-count').textContent =
+            validTasks.filter(t => matchesFilter(t, doneList, f)).length;
+    });
+}
+
+function setTaskFilter(filter) {
+    taskFilter = filter;
+    Storage.setTaskFilter(filter);
+    renderTasks(currentTasks);
+}
+
 function renderTasks(tasks) {
     const container = document.getElementById('task-list');
+    const emptyMsg = document.getElementById('empty-msg');
     container.innerHTML = '';
+    emptyMsg.style.display = 'none';
     const doneList = Storage.getDoneTasks(currentClass);
     
     const validTasks = tasks.filter(task => task && (task.課題id || task.教科 || task.課題名));
+    updateFilterBar(validTasks, doneList);
     if (validTasks.length === 0) {
         const statusMsg = document.getElementById('status-msg');
         if (statusMsg) {
@@ -75,7 +111,18 @@ function renderTasks(tasks) {
         return;
     }
 
-    validTasks.forEach(task => {
+    const shown = validTasks.filter(task => matchesFilter(task, doneList, taskFilter));
+    if (shown.length === 0) {
+        emptyMsg.innerText = {
+            todo: '未完了の課題はありません。',
+            done: '完了した課題はありません。',
+            all: '現在、課題はありません。'
+        }[taskFilter];
+        emptyMsg.style.display = 'block';
+        return;
+    }
+
+    shown.forEach(task => {
         const isDone = doneList.includes(Storage.getTaskFingerprint(task));
         const remaining = getRemainingTime(task.期限);
     
@@ -84,18 +131,26 @@ function renderTasks(tasks) {
         card.onclick = () => openDetailModal(task.課題id);
 
         card.innerHTML = `
-            <button class="status-toggle-btn ${isDone ? 'is-done' : ''}" 
+            <button type="button" class="status-toggle-btn ${isDone ? 'is-done' : ''}" aria-pressed="${isDone}"
                     onclick="toggleTaskStatus(event, '${escapeHtml(task.課題id)}')">
                 ${isDone ? '完了' : '未完了'}
             </button>
             <div class="subject">${escapeHtml(task.教科 || "不明")}</div>
-            <div class="title">${escapeHtml(task.課題名 || "無題の課題")}</div>
+            <div class="title" role="button" tabindex="0"
+                 aria-label="${escapeHtml(task.教科 || '不明')} ${escapeHtml(task.課題名 || '無題の課題')} の詳細を開く">${escapeHtml(task.課題名 || "無題の課題")}</div>
             <div class="detail-badge">${escapeHtml(task.詳細 || "==詳細なし==")}</div>
             <div class="task-footer">
                 <div class="time-left ${remaining.isUrgent ? 'urgent' : ''}">${escapeHtml(remaining.text)}</div>
                 <div class="deadline">${escapeHtml(formatDateTime(task.期限))}</div>
             </div>
         `;
+        // キーボード（Enter / Space）でも詳細を開けるようにする
+        card.querySelector('.title').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                openDetailModal(task.課題id);
+            }
+        });
         container.appendChild(card);
     });
 }
@@ -127,9 +182,9 @@ function renderCalendar() {
     const header = document.createElement('div');
     header.className = 'calendar-header';
     header.innerHTML = `
-        <button id="cal-prev" type="button">&lt;</button>
+        <button id="cal-prev" type="button" aria-label="前の月">&lt;</button>
         <h3>${year}年 ${month + 1}月</h3>
-        <button id="cal-next" type="button">&gt;</button>
+        <button id="cal-next" type="button" aria-label="次の月">&gt;</button>
     `;
     card.appendChild(header);
 
@@ -150,6 +205,8 @@ function renderCalendar() {
 
     const firstDay = new Date(year, month, 1).getDay();
     const lastDate = new Date(year, month + 1, 0).getDate();
+    const doneList = Storage.getDoneTasks(currentClass);
+    const nowMs = Date.now();
     const today = new Date();
     const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
 
@@ -170,15 +227,32 @@ function renderCalendar() {
         if (dateStr === todayStr) dayEl.classList.add('today');
         if (dateStr === calSelectedDateStr) dayEl.classList.add('selected');
 
+        // 点の色：期限切れの未完了があれば赤、全部完了なら緑、それ以外は黄色
+        let dotClass = '';
+        if (dayTasks.length > 0) {
+            const pending = dayTasks.filter(t => !doneList.includes(Storage.getTaskFingerprint(t)));
+            if (pending.length === 0) dotClass = 'done';
+            else if (pending.some(t => new Date(t.期限).getTime() < nowMs)) dotClass = 'overdue';
+        }
         dayEl.innerHTML = `
             <span>${date}</span>
-            ${dayTasks.length > 0 ? `<div class="task-dot"></div>` : ''}
+            ${dayTasks.length > 0 ? `<div class="task-dot ${dotClass}"></div>` : ''}
         `;
-
-        dayEl.onclick = () => {
+        dayEl.setAttribute('role', 'button');
+        dayEl.tabIndex = 0;
+        dayEl.setAttribute('aria-label', `${month + 1}月${date}日${dayTasks.length > 0 ? ` 課題${dayTasks.length}件` : ''}`);
+        const toggleDay = () => {
             calSelectedDateStr = (calSelectedDateStr === dateStr) ? null : dateStr;
             renderCalendar();
+            // 描画し直しても、キーボードの位置を同じ日に戻す
+            const again = [...document.querySelectorAll('#calendar-view .calendar-day')]
+                .find(el => el.getAttribute('aria-label')?.startsWith(`${month + 1}月${date}日`));
+            if (again && document.activeElement === document.body) again.focus({ preventScroll: true });
         };
+        dayEl.onclick = toggleDay;
+        dayEl.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleDay(); }
+        });
         grid.appendChild(dayEl);
     }
     card.appendChild(grid);
@@ -201,6 +275,11 @@ function renderCalendar() {
                     <small style="color: #f6c343;">${task.期限.includes('T') ? task.期限.substring(11, 16) : ''}</small>
                 `;
                 item.onclick = () => openDetailModal(task.課題id);
+                item.tabIndex = 0;
+                item.setAttribute('role', 'button');
+                item.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDetailModal(task.課題id); }
+                });
                 taskListArea.appendChild(item);
             });
         }
@@ -211,11 +290,11 @@ function renderCalendar() {
 
     // 前月・翌月ボタン
     card.querySelector('#cal-prev').onclick = () => {
-        calDisplayDate.setMonth(calDisplayDate.getMonth() - 1);
+        calDisplayDate = new Date(calDisplayDate.getFullYear(), calDisplayDate.getMonth() - 1, 1);
         renderCalendar();
     };
     card.querySelector('#cal-next').onclick = () => {
-        calDisplayDate.setMonth(calDisplayDate.getMonth() + 1);
+        calDisplayDate = new Date(calDisplayDate.getFullYear(), calDisplayDate.getMonth() + 1, 1);
         renderCalendar();
     };
 }
@@ -479,6 +558,7 @@ function openDetailModal(id) {
     document.getElementById('detail-deadline').innerText = "期限: " + formatDateTime(task.期限);
     document.getElementById('detail-delete-btn').onclick = () => confirmDelete(id);
     document.getElementById('detail-modal').style.display = 'flex';
+    document.querySelector('#detail-modal .close-btn').focus();
 }
 
 async function openAddModal() {
@@ -498,6 +578,7 @@ async function openAddModal() {
     document.getElementById('add-detail').value = '';
     document.getElementById('add-deadline').value = '';
     document.getElementById('add-modal').style.display = 'flex';
+    document.getElementById('add-subject').focus();
 }
 
 async function submitTask() {
@@ -532,7 +613,7 @@ async function submitTask() {
         });
         loadTasks();
     } catch (e) {
-        Modal.showNativePopup("通信エラー: " + e.message);
+        Modal.showNativePopup(e.message);
         document.getElementById('status-msg').style.display = 'none';
     }
 }
@@ -557,11 +638,11 @@ async function confirmDelete(id) {
                 if (ok) {
                     loadTasks();
                 } else {
-                    Modal.showNativePopup('削除に失敗しました');
+                    Modal.showNativePopup('削除できませんでした。課題は、投稿した端末からのみ削除できます。');
                     statusMsg.style.display = 'none';
                 }
             } catch (e) {
-                Modal.showNativePopup('通信エラー: ' + e.message);
+                Modal.showNativePopup(e.message);
                 document.getElementById('status-msg').style.display = 'none';
             }
         }
@@ -602,6 +683,7 @@ window.closeModals = Modal.closeModals;
 window.submitTask = submitTask;
 window.refreshTasks = refreshTasks;
 window.toggleTaskStatus = toggleTaskStatus;
+window.setTaskFilter = setTaskFilter;
 window.switchView = switchView;
 window.openUsernameSettings = openUsernameSettings;
 window.togglePushNotification = () => Push.togglePushNotification(currentClass);
@@ -613,6 +695,11 @@ window.addEventListener('click', (event) => {
     if (event.target === detailModal || event.target === addModal) {
         Modal.closeModals();
     }
+});
+
+// Esc キーでモーダルを閉じる
+window.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') Modal.closeModals();
 });
 
 window.addEventListener('DOMContentLoaded', () => {
