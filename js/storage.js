@@ -36,7 +36,10 @@ export const setStoredUser = (name) => localStorage.setItem(USER_NAME, name);
 export function loadCachedTasks(className) {
     try {
         const raw = localStorage.getItem(KEY_TASKS_PREFIX + className);
-        return raw ? JSON.parse(raw) : [];
+        const tasks = raw ? JSON.parse(raw) : [];
+        // 期限が過ぎて1日たった課題は、オフライン表示でも出さない
+        const limit = Date.now() - 24 * 60 * 60 * 1000;
+        return tasks.filter(t => !t.期限 || isNaN(new Date(t.期限)) || new Date(t.期限).getTime() >= limit);
     } catch {
         return [];
     }
