@@ -8,7 +8,7 @@
     <link rel="icon" type="image/x-icon" href="icon/favicon.ico">
     <!--　iPhone/iPadのホーム画面アイコン＆通知アイコン用 -->
     <link rel="apple-touch-icon" href="icon/icon-192.jpg">
-    <link rel="apple-touch-icon" href="icon/icon-192.jpg">
+    <meta name="theme-color" content="#1B4D3E">
     <!-- fontsの読み込みを早め遅延を減らす -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -83,7 +83,13 @@
     <!-- 画面本体（左右のスワイプで ホーム / カレンダー / 設定 を切り替える） -->
     <div id="pager">
         <div class="pane anchor" data-view="list">
+            <div class="filter-bar" role="group" aria-label="表示する課題">
+                <button type="button" class="filter-chip active" data-filter="todo" aria-pressed="true" onclick="setTaskFilter('todo')">未完了 <span class="chip-count"></span></button>
+                <button type="button" class="filter-chip" data-filter="done" aria-pressed="false" onclick="setTaskFilter('done')">完了 <span class="chip-count"></span></button>
+                <button type="button" class="filter-chip" data-filter="all" aria-pressed="false" onclick="setTaskFilter('all')">すべて <span class="chip-count"></span></button>
+            </div>
             <main id="task-list" class="task-grid"></main>
+            <p id="empty-msg" class="empty-msg" style="display: none;"></p>
             <div id="status-msg">チョークで書き込み中...</div>
         </div>
         <div class="pane" data-view="calendar">
@@ -149,25 +155,25 @@
 
     <!-- 課題追加モーダル -->
     <div id="add-modal" class="modal">
-        <div class="modal-content">
-            <span class="close-btn" onclick="closeModals()">&times;</span>
+        <div class="modal-content" role="dialog" aria-modal="true" aria-label="課題の追加">
+            <button type="button" class="close-btn" aria-label="閉じる" onclick="closeModals()">&times;</button>
             <h2 class="modal-title">課題の追加</h2>
             <div class="modal-body">
                 <div class="form-group">
                     <label>
                         科目名
-                        <input type="text" id="add-subject" placeholder="例: 数学">
+                        <input type="text" id="add-subject" maxlength="50" placeholder="例: 数学">
                     </label>
                 </div>
                 <div class="form-group">
                     <label>課題名
-                        <input type="text" id="add-title" placeholder="例: プリントP10~15">
+                        <input type="text" id="add-title" maxlength="100" placeholder="例: プリントP10~15">
                     </label>
                 </div>
                 <div class="form-group">
                     <label>
                         詳細
-                        <textarea id="add-detail" rows="3" placeholder="提出方法や補足など"></textarea>
+                        <textarea id="add-detail" rows="3" maxlength="2000" placeholder="提出方法や補足など"></textarea>
                     </label>
                 </div>
                 <div class="form-group">
@@ -187,8 +193,8 @@
 
     <!-- 課題詳細・削除モーダル -->
     <div id="detail-modal" class="modal">
-        <div class="modal-content">
-            <span class="close-btn" onclick="closeModals()">&times;</span>
+        <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="detail-title">
+            <button type="button" class="close-btn" aria-label="閉じる" onclick="closeModals()">&times;</button>
             <div class="detail-header">
                 <div class="detail-subject" id="detail-subject">科目名</div>
                 <button class="btn btn-danger" id="detail-delete-btn">削除</button>

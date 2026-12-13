@@ -78,7 +78,7 @@ header {
     gap: 40px 30px;
     max-width: 1200px;
     /*ページ下部に余白を確保*/
-    margin: 0 auto　60px auto;
+    margin: 0 auto 60px auto;
     width: 100%;
 }
 
@@ -225,10 +225,20 @@ header {
 
 .close-btn {
     position: absolute;
-    top: 10px;
-    right: 15px;
+    top: 6px;
+    right: 8px;
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    background: none;
+    border: none;
+    font-family: inherit;
     font-size: 1.8rem;
     font-weight: bold;
+    line-height: 1;
     cursor: pointer;
     color: #666;
 }
@@ -527,6 +537,12 @@ header {
     transition: all 0.1s;
     z-index: 5;
 }
+/* 見た目より広い範囲で押せるようにする */
+.status-toggle-btn::after {
+    content: '';
+    position: absolute;
+    inset: -8px -6px -10px -10px;
+}
 
 /* 完了状態のボタン色 */
 .status-toggle-btn.is-done {
@@ -580,6 +596,9 @@ header {
     color: #fff;
     border-radius: 6px;
     padding: 4px 10px;
+    min-width: 44px;
+    min-height: 44px;
+    font-size: 1.1rem;
     cursor: pointer;
 }
 .calendar-header h3 {
@@ -630,7 +649,7 @@ header {
 .task-dot {
     width: 6px;
     height: 6px;
-    background: #ff5757;
+    background: var(--shadow-yellow, #FFCC33);
     border-radius: 50%;
     margin-top: 2px;
 }
@@ -705,7 +724,8 @@ body { touch-action: pan-y pinch-zoom; }
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     border-radius: 32px;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.08));
+    /* 文字を読みやすくするため、少し暗い色をのせる */
+    background: linear-gradient(180deg, rgba(14, 44, 35, 0.55), rgba(14, 44, 35, 0.42));
     -webkit-backdrop-filter: blur(20px) saturate(180%);
     backdrop-filter: blur(20px) saturate(180%);
     border: 1px solid rgba(255, 255, 255, 0.32);
@@ -745,7 +765,7 @@ body { touch-action: pan-y pinch-zoom; }
     background: none;
     border: none;
     font-family: inherit;
-    color: rgba(255, 255, 255, 0.78);
+    color: rgba(255, 255, 255, 0.9);
     cursor: pointer;
 }
 .nav-item .ms { transition: transform 0.3s ease, font-variation-settings 0.3s ease; }
@@ -757,7 +777,7 @@ body { touch-action: pan-y pinch-zoom; }
 .nav-item:active .ms { transform: scale(0.9); }
 
 .nav-label {
-    font-size: 0.66rem;
+    font-size: 0.75rem;
     font-weight: 700;
     letter-spacing: 0.02em;
     line-height: 1;
@@ -886,3 +906,52 @@ body[data-view="settings"] #status-msg { display: none !important; }
     position: relative;
     display: block;
 }
+.task-dot.overdue { background: #ff6b8a; }
+.task-dot.done { background: #5fd38d; }
+
+/* ==========================================
+   表示フィルタ（未完了 / 完了 / すべて）
+   ========================================== */
+.filter-bar {
+    display: flex;
+    gap: 8px;
+    max-width: 1200px;
+    margin: 0 auto 20px;
+    flex-wrap: wrap;
+}
+.filter-chip {
+    min-height: 44px;
+    padding: 8px 16px;
+    font-family: inherit;
+    font-size: 0.95rem;
+    font-weight: 900;
+    color: #fff;
+    background: rgba(255, 255, 255, 0.1);
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    border-radius: 22px;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+.filter-chip.active {
+    background: var(--shadow-yellow, #FFCC33);
+    border-color: var(--shadow-yellow, #FFCC33);
+    color: #1b263b;
+}
+.chip-count { font-weight: 700; opacity: 0.85; }
+.empty-msg {
+    text-align: center;
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin: 60px 0;
+}
+
+/* ==========================================
+   キーボード操作で、今どこにいるか分かるようにする
+   ========================================== */
+:focus-visible {
+    outline: 3px solid var(--shadow-yellow, #FFCC33);
+    outline-offset: 2px;
+}
+.modal-content :focus-visible,
+.settings-row :focus-visible { outline-color: #1b4d3e; }
+.title[role="button"]:focus-visible { border-radius: 6px; }

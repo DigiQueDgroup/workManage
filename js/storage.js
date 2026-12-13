@@ -5,6 +5,7 @@ const KEY_TASKS_PREFIX = 'cachedTasks_';
 const USER_NAME = 'userName';
 const KEY_DONE_PREFIX = 'doneTasks_';
 const KEY_PUSH_SYNC_INFO = 'pushSyncInfo';
+const KEY_TASK_FILTER = 'taskFilter';
 
 export function normalizeTask(task) {
     if (!task) return null;
@@ -85,4 +86,13 @@ export function savePushSyncInfo(className, endpoint) {
 
 export function clearPushSyncInfo() {
     localStorage.removeItem(KEY_PUSH_SYNC_INFO);
+}
+
+// 一覧の表示フィルタ（todo:未完了 / done:完了 / all:すべて）
+export function getTaskFilter() {
+    const v = localStorage.getItem(KEY_TASK_FILTER);
+    return ['todo', 'done', 'all'].includes(v) ? v : 'todo';
+}
+export function setTaskFilter(filter) {
+    try { localStorage.setItem(KEY_TASK_FILTER, filter); } catch { /* 保存できなくても動作には影響しない */ }
 }

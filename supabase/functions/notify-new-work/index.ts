@@ -33,7 +33,15 @@ Deno.serve(async (req) => {
     const secretKey =
       JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}").default ??
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    const db = createClient(Deno.env.get("SUPABASE_URL"), secretKey);
+    const db = createClient(Deno.env.get("SUPABASE_URL"), secretKey, {
+      auth: { persistSession: false },
+    });
+
+    // 呼び出した本人の確認（公開キーだけでは呼び出せない。匿名サインイン済みの端末のみ）
+    const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+    const { data: userData } = await db.auth.getUser(token);
+    const user = userData?.user;
+    if (!user) return reply({ error: "unauthorized" }, 401);
 
     webpush.setVapidDetails(
       Deno.env.get("VAPID_SUBJECT"),
@@ -41,11 +49,13 @@ Deno.serve(async (req) => {
       Deno.env.get("VAPID_PRIVATE_KEY"),
     );
 
-    // 追加から5分以内で、まだ通知していない課題だけを対象にする
+    // 本人が追加してから5分以内で、まだ通知していない課題だけを対象にする
     const { data: work, error: workError } = await db
       .from("works")
       .update({ notified_at: new Date().toISOString() })
       .eq("id", workId)
+      .eq("owner_id", user.id)
+      .is("deleted_at", null)
       .is("notified_at", null)
       .gte("created_at", new Date(Date.now() - 5 * 60 * 1000).toISOString())
       .select("class_name, subject, title")
@@ -61,7 +71,7 @@ Deno.serve(async (req) => {
 
     const payload = JSON.stringify({
       title: `${work.class_name} に課題が追加されました`,
-      body: `${work.subject}：${work.title}`,
+      body: `${work.subject}：${work.title}`.slice(0, 120),
       url: "./index.html",
     });
 
