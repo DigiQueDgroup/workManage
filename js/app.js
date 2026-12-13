@@ -15,7 +15,6 @@ let animateCards = true;   // 次の描画でカードを順番に登場させ�
 let popTaskId = null;      // 完了にした直後の課題（ポンと弾ませる）
 
 // 未完了の一覧では、期限がこの日数より前に過ぎた課題は表示しない
-const OVERDUE_HIDE_DAYS = 14;
 
 // 表示切り替え管理用 ('list' | 'calendar')
 let currentView = 'list';
@@ -84,10 +83,7 @@ function matchesFilter(task, doneList, filter) {
     const isDone = doneList.includes(Storage.getTaskFingerprint(task));
     if (filter === 'done') return isDone;
     if (filter === 'all') return true;
-    if (isDone) return false;
-    if (!task.期限) return true;
-    const overdueMs = Date.now() - new Date(task.期限).getTime();
-    return !(overdueMs > OVERDUE_HIDE_DAYS * 24 * 60 * 60 * 1000);
+    return !isDone;
 }
 
 function updateFilterBar(validTasks, doneList) {

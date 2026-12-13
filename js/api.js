@@ -4,7 +4,7 @@ const SUPABASE_KEY = "sb_publishable_q9WdY49y8otsefErtxEl3w_NJEy1y2p"; // 公開
 const VAPID_PUBLIC_KEY = "BMRQwuABHzINwVyu-yipyh8zv9PQ6w4XYaqeqATfLvYfiBTf2mxZkByxo8ebMmYeSyxcyplE42D3kjreUWtJtY4"; // 通知用の公開鍵（秘密鍵はここに書かない）
 
 // 一覧に出す課題の範囲（期限がこの日数より前のものは取得しない）と、最大件数
-const TASK_LOOKBACK_DAYS = 60;
+const TASK_LOOKBACK_DAYS = 1; // 期限が過ぎて1日たった課題は表示しない
 const TASK_MAX_ROWS = 300;
 
 let db = null;
