@@ -955,3 +955,65 @@ body[data-view="settings"] #status-msg { display: none !important; }
 .modal-content :focus-visible,
 .settings-row :focus-visible { outline-color: #1b4d3e; }
 .title[role="button"]:focus-visible { border-radius: 6px; }
+
+/* ==========================================
+   動き（アニメーション）
+   ========================================== */
+@keyframes card-in {
+    from { opacity: 0; transform: translateY(28px) scale(.96); }
+    to   { opacity: 1; transform: none; }
+}
+.task-card.enter { animation: card-in .45s cubic-bezier(.2,.9,.3,1.2) both; }
+
+/* 24時間以内：影がじんわり脈打ち、残り時間が点滅する */
+@keyframes soon-pulse {
+    0%, 100% { box-shadow: 12px 12px 0 var(--shadow-yellow), 0 0 0 0 rgba(255,107,139,.0); }
+    50%      { box-shadow: 12px 12px 0 var(--shadow-yellow), 0 0 22px 4px rgba(255,107,139,.55); }
+}
+@keyframes soon-blink { 50% { opacity: .55; } }
+.task-card.soon { animation: soon-pulse 2.4s ease-in-out infinite; }
+.task-card.soon .time-left { animation: soon-blink 1.2s ease-in-out infinite; }
+.task-card.soon.enter { animation: card-in .45s cubic-bezier(.2,.9,.3,1.2) both, soon-pulse 2.4s ease-in-out .5s infinite; }
+
+/* 期限切れ：登場時に一度だけ左右に揺れる */
+@keyframes overdue-shake {
+    0%, 100% { transform: none; }
+    20% { transform: translateX(-7px) rotate(-.6deg); }
+    40% { transform: translateX(6px) rotate(.5deg); }
+    60% { transform: translateX(-4px); }
+    80% { transform: translateX(3px); }
+}
+.task-card.overdue.enter { animation: card-in .45s cubic-bezier(.2,.9,.3,1.2) both, overdue-shake .5s ease .5s; }
+
+/* 完了にした瞬間：ボタンがポンと弾み、カードがきらっと光る */
+@keyframes done-pop { 0% { transform: scale(1); } 40% { transform: scale(1.35) rotate(-4deg); } 100% { transform: scale(1); } }
+@keyframes done-flash { 0% { filter: brightness(1.6); } 100% { filter: none; } }
+.task-card.just-done .status-toggle-btn { animation: done-pop .45s cubic-bezier(.3,1.6,.5,1); }
+.task-card.just-done { animation: done-flash .6s ease-out; }
+.task-card.done { opacity: .78; }
+
+/* モーダル／ポップアップ：ふわっと弾んで開く */
+@keyframes modal-bg { from { opacity: 0; } to { opacity: 1; } }
+@keyframes modal-pop { from { opacity: 0; transform: translateY(24px) scale(.92); } to { opacity: 1; transform: none; } }
+.modal[style*="flex"] { animation: modal-bg .2s ease-out; }
+.modal[style*="flex"] .modal-content { animation: modal-pop .32s cubic-bezier(.2,.9,.3,1.25); }
+.popup-card { animation: modal-pop .28s cubic-bezier(.2,.9,.3,1.25); }
+
+/* チップ・カレンダーの日付：押すとぷにっと */
+.filter-chip { transition: transform .15s cubic-bezier(.3,1.6,.5,1), background .2s, color .2s, border-color .2s; }
+.filter-chip:active { transform: scale(.92); }
+.filter-chip.active { animation: chip-pop .3s cubic-bezier(.3,1.6,.5,1); }
+@keyframes chip-pop { 0% { transform: scale(.88); } 100% { transform: none; } }
+.calendar-day:not(.empty):active { transform: scale(.88); }
+.calendar-day.selected { animation: chip-pop .3s cubic-bezier(.3,1.6,.5,1); }
+
+/* 追加ボタン：押すとくるっと回る */
+.nav-fab:active .ms { transform: rotate(90deg) scale(1.15); }
+
+@media (prefers-reduced-motion: reduce) {
+    .task-card, .task-card *, .modal, .modal-content, .popup-card, .filter-chip, .calendar-day {
+        animation: none !important;
+    }
+}
+@keyframes card-leave { 0%, 55% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateX(40px) scale(.94); } }
+.task-card.leaving { animation: done-flash .6s ease-out, card-leave .52s ease-in forwards; pointer-events: none; }
