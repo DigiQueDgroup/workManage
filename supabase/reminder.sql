@@ -13,9 +13,9 @@ begin
   if exists (select 1 from vault.secrets where name = 'reminder_secret') then
     perform vault.update_secret(
       (select id from vault.secrets where name = 'reminder_secret'),
-      'ここに合言葉');
+      'dfhdaiuwoehuiwo49');
   else
-    perform vault.create_secret('ここに合言葉', 'reminder_secret');
+    perform vault.create_secret('dfhdaiuwoehuiwo49', 'reminder_secret');
   end if;
 end $$;
 
