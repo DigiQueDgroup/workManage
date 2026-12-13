@@ -11,6 +11,8 @@ let userName = Storage.getStoredUser();
 let currentTasks = [];
 let existingClasses = [];
 let taskFilter = Storage.getTaskFilter(); // 'todo' | 'done' | 'all'
+let animateCards = true;   // 次の描画でカードを順番に登場させる
+let popTaskId = null;      // 完了にした直後の課題（ポンと弾ませる）
 
 // 未完了の一覧では、期限がこの日数より前に過ぎた課題は表示しない
 const OVERDUE_HIDE_DAYS = 14;
@@ -46,12 +48,24 @@ function toggleTaskStatus(event, taskId) {
 
     doneList = doneList.includes(fp) ? doneList.filter(f => f !== fp) : [...doneList, fp];
     Storage.saveDoneTasks(currentClass, doneList);
+    const nowDone = doneList.includes(fp);
+    const card = event.currentTarget?.closest?.('.task-card');
+    const rerender = () => {
+        if (currentView === 'list') renderTasks(currentTasks);
+        else renderCalendar();
+    };
 
-    if (currentView === 'list') {
-        renderTasks(currentTasks);
-    } else {
-        renderCalendar();
+    // 「未完了」表示で完了にすると、カードが消える前に弾む動きを見せる
+    if (nowDone && card && taskFilter === 'todo' &&
+        !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        card.classList.remove('enter', 'soon', 'overdue');
+        card.style.animationDelay = '';
+        card.classList.add('just-done', 'leaving');
+        setTimeout(rerender, 520);
+        return;
     }
+    popTaskId = nowDone ? String(taskId) : null;
+    rerender();
 }
 
 // ==========================================
@@ -89,6 +103,7 @@ function updateFilterBar(validTasks, doneList) {
 
 function setTaskFilter(filter) {
     taskFilter = filter;
+    animateCards = true;
     Storage.setTaskFilter(filter);
     renderTasks(currentTasks);
 }
@@ -122,12 +137,26 @@ function renderTasks(tasks) {
         return;
     }
 
-    shown.forEach(task => {
+    const animate = animateCards && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    animateCards = false;
+    const pop = popTaskId;
+    popTaskId = null;
+
+    shown.forEach((task, i) => {
         const isDone = doneList.includes(Storage.getTaskFingerprint(task));
         const remaining = getRemainingTime(task.期限);
     
         const card = document.createElement('div');
         card.className = 'task-card';
+        if (!isDone && remaining.isUrgent) {
+            card.classList.add(remaining.text === '期限切れ' ? 'overdue' : 'soon');
+        }
+        if (isDone) card.classList.add('done');
+        if (animate) {
+            card.classList.add('enter');
+            card.style.animationDelay = Math.min(i, 8) * 60 + 'ms';
+        }
+        if (pop !== null && String(task.課題id) === pop) card.classList.add('just-done');
         card.onclick = () => openDetailModal(task.課題id);
 
         card.innerHTML = `
@@ -330,6 +359,7 @@ function renderView(mode) {
 function switchView(mode) {
     currentView = mode;
     setNav(mode);
+    if (mode === 'list') animateCards = true;
     renderView(mode);
     window.scrollTo({ top: 0 });
     pager.goTo(VIEW_MODES.indexOf(mode));
